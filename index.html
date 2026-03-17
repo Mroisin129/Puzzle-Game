@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Almost Done...</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #1a1a1a;
+    color: white;
+  }
+
+  h1 {
+    margin-top: 10px;
+  }
+
+  #board {
+    width: 400px;
+    height: 400px;
+    margin: 20px auto;
+    position: relative;
+    border: 2px solid #444;
+    background: #000;
+    touch-action: none;
+  }
+
+  .piece {
+    width: 100px;
+    height: 100px;
+    position: absolute;
+    background-size: 400px 400px;
+    border: 1px solid #222;
+    cursor: grab;
+    transition: transform 0.2s;
+  }
+
+  .piece:active {
+    transform: scale(1.05);
+  }
+
+  #message {
+    margin-top: 10px;
+    color: #ffcc00;
+  }
+
+  #progressContainer {
+    width: 400px;
+    height: 20px;
+    background: #333;
+    margin: 10px auto;
+  }
+
+  #progressBar {
+    height: 100%;
+    width: 0%;
+    background: lime;
+    transition: width 0.5s;
+  }
+</style>
+</head>
+<body>
+
+<h1>🧩 Almost There...</h1>
+<p>Just finish the puzzle!</p>
+
+<div id="progressContainer">
+  <div id="progressBar"></div>
+</div>
+
+<div id="board"></div>
+<div id="message"></div>
+
+<script>
+const board = document.getElementById("board");
+const message = document.getElementById("message");
+const progressBar = document.getElementById("progressBar");
+
+const size = 4;
+const pieceSize = 100;
+const pieces = [];
+
+// Outdoor images
+const images = [
+  "https://picsum.photos/id/1018/400",
+  "https://picsum.photos/id/1015/400",
+  "https://picsum.photos/id/1003/400"
+];
+
+const img = images[Math.floor(Math.random() * images.length)];
+
+// Create pieces
+for (let y = 0; y < size; y++) {
+  for (let x = 0; x < size; x++) {
+    const piece = document.createElement("div");
+    piece.className = "piece";
+
+    piece.style.backgroundImage = `url(${img})`;
+    piece.style.backgroundPosition = `-${x * pieceSize}px -${y * pieceSize}px`;
+
+    piece.style.left = Math.random() * 300 + "px";
+    piece.style.top = Math.random() * 300 + "px";
+
+    piece.dataset.correctX = x * pieceSize;
+    piece.dataset.correctY = y * pieceSize;
+
+    makeDraggable(piece);
+    board.appendChild(piece);
+    pieces.push(piece);
+  }
+}
+
+// 😈 Swap two pieces internally (impossible puzzle)
+let a = pieces[0];
+let b = pieces[1];
+[a.dataset.correctX, b.dataset.correctX] = [b.dataset.correctX, a.dataset.correctX];
+[a.dataset.correctY, b.dataset.correctY] = [b.dataset.correctY, a.dataset.correctY];
+
+// Drag support (mouse + touch)
+function makeDraggable(el) {
+  let offsetX, offsetY, dragging = false;
+
+  const start = (e) => {
+    dragging = true;
+    const rect = el.getBoundingClientRect();
+    offsetX = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    offsetY = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  };
+
+  const move = (e) => {
+    if (!dragging) return;
+    const rect = board.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+    el.style.left = (clientX - rect.left - offsetX) + "px";
+    el.style.top = (clientY - rect.top - offsetY) + "px";
+  };
+
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    checkSnap(el);
+  };
+
+  el.addEventListener("mousedown", start);
+  document.addEventListener("mousemove", move);
+  document.addEventListener("mouseup", end);
+
+  el.addEventListener("touchstart", start);
+  document.addEventListener("touchmove", move);
+  document.addEventListener("touchend", end);
+}
+
+// 😈 Fake snapping
+function checkSnap(piece) {
+  const x = parseInt(piece.style.left);
+  const y = parseInt(piece.style.top);
+
+  const correctX = parseInt(piece.dataset.correctX);
+  const correctY = parseInt(piece.dataset.correctY);
+
+  const dist = Math.hypot(x - correctX, y - correctY);
+
+  if (dist < 40) {
+    // Slight misalignment
+    piece.style.left = (correctX + (Math.random() * 12 - 6)) + "px";
+    piece.style.top = (correctY + (Math.random() * 12 - 6)) + "px";
+
+    // Tiny rotation
+    piece.style.transform = `rotate(${Math.random() * 4 - 2}deg)`;
+
+    updateProgress();
+    message.textContent = randomMessage();
+
+    // 😈 Drift after placement
+    setTimeout(() => {
+      piece.style.left = (parseInt(piece.style.left) + (Math.random() * 6 - 3)) + "px";
+      piece.style.top = (parseInt(piece.style.top) + (Math.random() * 6 - 3)) + "px";
+    }, 1500);
+  }
+}
+
+// 😈 Fake progress (never reaches 100%)
+function updateProgress() {
+  let current = parseInt(progressBar.style.width) || 0;
+  let increment = Math.random() * 10;
+
+  current += increment;
+
+  if (current > 99) current = 99;
+
+  progressBar.style.width = current + "%";
+}
+
+// 😈 Troll messages
+function randomMessage() {
+  const msgs = [
+    "So close!",
+    "Almost perfect!",
+    "Wait... no?",
+    "That HAS to be right.",
+    "You're at like 99%!",
+    "Something’s slightly off...",
+    "Try nudging it?",
+    "This is painful."
+  ];
+  return msgs[Math.floor(Math.random() * msgs.length)];
+}
+</script>
+
+</body>
+</html>
